@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排球·移动＋垫球 学练平台</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- ===== 角色选择 ===== -->
+<div id="role-screen">
+  <div class="role-box">
+    <div class="logo">
+      <div class="shuttle"><div class="head"></div><div class="skirt"></div></div>
+      <h1>排球·移动＋垫球 学练平台</h1>
+    </div>
+    <div class="sub">《排球：正面双手垫球练习方法 2：移动＋垫球》· <span id="role-meta">—</span> · 单元课次 3/18<br>
+      五个任务记分（5／4／3 分）· 标准示范与学生视频对照 · 分析结论 · 加强练习 · 作业布置</div>
+    <div class="role-cards">
+      <div class="role-card teacher" onclick="enterRole('teacher')" role="button" tabindex="0">
+        <div class="role-ico">🧑‍🏫</div><h3>教师端</h3>
+        <p>课时设计、任务与打分、名单分组<br>示范视频、视频对比分析、看板与作业</p>
+      </div>
+      <div class="role-card student" onclick="enterRole('student')" role="button" tabindex="0">
+        <div class="role-ico">🏐</div><h3>学生端（Pad / 手机）</h3>
+        <p>五个任务自评、任务一内本组思考问题、现场拍摄上传<br>视频对照、AI 对照分析、我的作业</p>
+      </div>
+    </div>
+    <div class="tip">
+      <b>☁ 师生数据双向同步</b>：学生输入的评价、自评、思考问题，教师端能看到；教师端改分、改观察量表、写反馈，学生端也会跟着变（约 3 秒）。<br>
+      标准示范与学生练习素材支持<b>手机 / Pad / 电脑摄像头拍摄、网页内录制、本地视频与照片上传</b>；登录后存云端，任意设备可对照播放。<br>
+      「AI 对照分析」以标准示范要点为主，结合任务得分与观察量表生成<b>结论、优点、缺点、改进建议</b>，<b>不是对视频画面做人体动作识别</b>。<br>
+      <b>🔒 教师端需输入管理密码</b>才能进入；学生端不受影响。
+    </div>
+  </div>
+</div>
+
+<!-- ===== 教师端管理门禁（前端页面门禁） ===== -->
+<div id="teacher-gate" style="display:none">
+  <div class="gate-box">
+    <div class="gate-ico">🔒</div>
+    <h2>教师端 · 管理权限</h2>
+    <p class="gate-sub">查看教师工作台、名单评分与全班数据，请先输入管理密码</p>
+    <input type="password" id="gate-pwd" inputmode="numeric" autocomplete="off"
+           placeholder="请输入管理密码" onkeydown="gateKey(event)">
+    <div id="gate-msg" class="gate-msg"></div>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:6px;">
+      <button class="btn" onclick="unlockTeacher()">🔓 进入教师端</button>
+      <button class="btn ghost" onclick="backToRoles()">↩ 返回角色选择</button>
+    </div>
+    <div class="gate-note">说明：这是<b>前端页面门禁</b>，用于课堂现场防止学生误入教师页面；密码写在公开网页源码中，<b>不是后台鉴权，不能保护云端数据</b>。若需要真正的账号权限，须由服务端配置。</div>
+  </div>
+</div>
+
+<!-- ===== 主应用 ===== -->
+<div class="app" id="app">
+  <aside>
+    <div class="side-logo">
+      <div class="shuttle"><div class="head"></div><div class="skirt"></div></div>
+      <span>🏐 移动＋垫球</span>
+    </div>
+    <div class="side-meta" id="side-meta">—</div>
+    <div class="nav-group" id="nav-group">教师工作台</div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div id="side-cloud">正在连接云端…</div>
+      <button onclick="switchRole()">🔄 切换角色</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar no-print">
+      <div>
+        <div class="tt" id="top-title">课时概览</div>
+        <div class="ts" id="top-sub">—</div>
+      </div>
+      <div class="row">
+        <span class="chip" id="top-class">—</span>
+        <span class="chip b">单元课次 3/18</span>
+        <span class="chip y" id="top-role">教师端</span>
+        <span class="chip b" id="cloud-chip" data-act="cloudPanel" style="cursor:pointer" title="点击查看云端同步状态 / 立即同步">☁ 连接中…</span>
+        <button class="btn ghost sm" data-act="cloudPanel" id="cloud-login-btn">☁ 班级登录</button>
+        <button class="btn gray sm" id="btn-lock" onclick="lockTeacher()" style="display:none" title="锁定后需重新输入管理密码">🔒 锁定教师端</button>
+        <span class="chip gray" id="build-tag" title="页面构建版本：若与最新交付不一致，请按 Ctrl+Shift+R 强制刷新">构建 __BUILD_TAG__</span>
+        <button class="btn ghost sm" onclick="switchRole()">切换角色</button>
+      </div>
+    </div>
+
+    <!-- ========== 教师端：课时概览 ========== -->
+    <section class="sec" id="sec-overview">
+      <div class="sec-head"><h2>课时概览</h2><p>依据《课时教学设计》与《学练任务单》原文设置</p></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>📖 课时信息 <span class="tag">12.docx 原文</span></h3>
+          <div id="ov-info"></div>
+        </div>
+        <div class="card">
+          <h3>🧭 学练流程（内容结构化）</h3>
+          <div id="ov-flow"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>🎯 教学目标与关键问题</h3><div id="ov-goal"></div></div>
+        <div class="card"><h3>🏃 体能四站循环 · 预计负荷 · 场地器材</h3><div id="ov-load"></div></div>
+      </div>
+      <div class="card"><h3>📝 课后反思与提升空间</h3><div id="ov-reflect"></div></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>📱 学生端入口 · 扫码 / 复制地址</h3>
+          <div class="qr-card">
+            <div class="qr-box" id="qr-student"></div>
+            <div class="qr-info">
+              Pad / 手机与电脑连同一 WiFi，把下面地址里的 <b>127.0.0.1</b> 换成电脑局域网 IP 即可打开学生端并现场拍摄上传。
+              <label class="f" style="margin-top:8px;">Pad / 手机访问地址（可直接改，二维码自动更新）
+                <input type="text" id="lan-addr" placeholder="例：http://192.168.10.81:8900/index.html" oninput="onLanAddrInput()">
+              </label>
+              <span class="addr" id="addr-student">—</span>
+              <div class="row">
+                <button class="btn sm" onclick="copyAddr('student')">📋 复制地址</button>
+                <button class="btn ghost sm" onclick="openAddr('student')">🔗 新标签打开</button>
+                <button class="btn gray sm" onclick="resetLanAddr()">↩ 用当前地址</button>
+              </div>
+              <div class="muted" style="margin-top:8px;">☁ 师生数据双向同步：学生端输入的评价、自评、思考问题，教师端约 3 秒后可见；教师端改分、改量表、写反馈，学生端同样会更新。<b>跨设备请统一打开上方正式网址</b>（局域网 IP 与 GitHub Pages 来源未获云服务放行，无法同步）。</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🔧 数据维护</h3>
+          <div class="row">
+            <button class="btn sm" onclick="loadDemo()">🧪 载入演示班级（按当前人数与分组）</button>
+            <button class="btn gray sm" onclick="exportState()">⬇️ 导出备份</button>
+            <button class="btn gray sm" onclick="importState()">⬆️ 导入备份</button>
+          </div>
+          <div class="muted" style="margin-top:10px;">备份含名单、评分、观察量表、思考问题与作业；视频文件存在本机浏览器数据库，不含在备份内。</div>
+          <div class="divider"></div>
+          <h4>📲 教师端入口</h4>
+          <span class="addr" id="addr-teacher">—</span>
+          <button class="btn ghost sm blue" onclick="copyAddr('teacher')">📋 复制教师端地址</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 教师端：任务与打分 ========== -->
+    <section class="sec" id="sec-tasks">
+      <div class="sec-head"><h2>任务与打分体系</h2><p>五个任务 · 练习方法 / 学练标准 / 考核记分 均按任务单原文</p></div>
+      <div class="card">
+        <div class="row"><span class="chip y">满分 25 分 ＝ 5 项 × 5 分</span><span class="muted">「参与＝3 分」，五项全部参与的基础分为 15 分</span><span class="spacer"></span>
+          <button class="btn ghost sm" onclick="printSection('tasks')">🖨️ 打印任务单</button></div>
+        <div class="rule-note">记分口径：成功 / 进圈 / 连续 / 接龙次数达到档位即记对应分数；教师可在「评分明细」直接点 5／4／3 分，也可输入次数由系统按档位自动换算。任务四、任务五按任务单以「组」为单位记录（每组人数随班级设置变化）。</div>
+        <div class="task-score-grid" id="tk-cards"></div>
+      </div>
+    </section>
+
+    <!-- ========== 教师端：知识结构图 ========== -->
+    <section class="sec" id="sec-kb">
+      <div class="sec-head"><h2>知识结构图</h2><p>本课知识结构一图看清 · 可导入自备图片，也可直接用内置结构图</p></div>
+      <div class="card">
+        <h3>🗺️ 本课知识结构 <span class="tag b" id="kb-mode">内置结构图</span></h3>
+        <div class="row">
+          <button class="btn sm" onclick="kbPickImage()">🖼️ 导入图片</button>
+          <label class="f">或用图片链接<input type="text" id="kb-url" placeholder="https://… 图片网址" style="min-width:210px"></label>
+          <button class="btn ghost sm" onclick="kbUseUrl()">✔ 用这个链接</button>
+          <span class="spacer"></span>
+          <button class="btn gray sm" onclick="kbUseBuiltin()">↩ 恢复内置图</button>
+          <button class="btn ghost sm" onclick="printSection('kb')">🖨️ 打印</button>
+        </div>
+        <div class="muted" style="margin-top:8px;">支持 PNG / JPG / WebP 等常见图片；导入后自动压缩并随课堂数据同步到云端，教师端、Pad、手机打开同一网址都能看到。也可用图片网址，不占课堂数据空间。</div>
+        <div id="kb-view" class="kb-view"></div>
+      </div>
+    </section>
+
+    <!-- ========== 教师端：名单与分组 ========== -->
+    <section class="sec" id="sec-roster">
+      <div class="sec-head"><h2>名单与分组</h2><p id="ro-sub">—</p></div>
+      <div class="card">
+        <h3>🏫 第 1 步 · 班级信息</h3>
+        <div class="row">
+          <label class="f">学段<select id="ro-stage">
+            <option value="小学">小学</option><option value="初中">初中</option><option value="高中">高中</option>
+            <option value="中职">中职</option><option value="大学">大学</option><option value="其他">其他</option>
+          </select></label>
+          <label class="f">年级<input type="text" id="ro-grade" placeholder="如：八年级"></label>
+          <label class="f">班级名称<input type="text" id="ro-classname" style="min-width:200px"></label>
+          <label class="f">人数（自己填 · 基准）<input type="number" id="ro-size" min="1" value="32" onchange="onSizeChange()"></label>
+          <label class="f">一组几人（自己填）<input type="number" id="ro-groupsize" min="1" value="8" onchange="onGroupChange('size')"></label>
+          <label class="f">一共几组（自己填）<input type="number" id="ro-groups" min="1" value="4" onchange="onGroupChange('count')"></label>
+          <label class="f">每排几人（横排 · 自己填）<input type="number" id="ro-perrow" min="1" value="8" onchange="onRowChange('per')"></label>
+          <label class="f">一共几排（自己填）<input type="number" id="ro-rows" min="1" value="4" onchange="onRowChange('rows')"></label>
+          <button class="btn" onclick="saveClass()">✔ 保存</button>
+          <button class="btn ghost sm" onclick="alignClassBySize()" title="可选：按人数找最接近的整齐分组与队形，只有点它才会改数字">↺ 按人数对齐</button>
+        </div>
+        <div class="notice b" id="ro-shape" style="margin-top:10px;">—</div>
+        <div id="ro-check" class="ck-box" style="margin-top:10px;"></div>
+        <p class="muted" style="margin-top:10px;"><b>人数是唯一基准，先填人数</b>；再依次填「一组几人 → 一共几组」「每排几人 → 一共几排」，四个数<b>各填各的、互不改动</b>，填完点「✔ 保存」。下方「人数核对」只告诉你乘起来和人数对不对得上，<b>不会自动改你填的数字</b>。例：32 人 → 每组 8 人、4 组（8×4=32）；每排 8 人、4 排（8×4=32）。若数字填乱了，可点「↺ 按人数对齐」一键排整齐（只有点它才会改）。名单按导入顺序从第 1 组、第 1 排依次排列，卡片可切换「按队形排 / 按评分组」两种视图。</p>
+      </div>
+      <div class="card">
+        <h3>🧑‍🤝‍🧑 第 2 步 · 导入名单</h3>
+        <p class="muted">每行一位，可用「姓名/男」「姓名,女」或纯姓名。导入后：评分按上方「一组几人」自动分组；队形按「每排几人」自动排成若干排，下方「当前名单」同步变化。若导入人数超过设定人数会给出提示。</p>
+        <textarea id="ro-text" rows="6" placeholder="陈一凡/男&#10;林子涵/女&#10;……"></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="importRoster()">📥 导入名单</button>
+          <button class="btn gray sm" onclick="clearRoster()">🗑 清空名单</button>
+          <span class="muted" id="ro-hint"></span>
+        </div>
+      </div>
+      <div class="card"><h3>📋 当前名单 <span class="tag" id="ro-count">0 人</span> <span class="tag b">按队形排 / 评分组可切换</span></h3><div id="ro-list"></div></div>
+    </section>
+
+    <!-- ========== 教师端：评分明细 ========== -->
+    <section class="sec" id="sec-scores">
+      <div class="sec-head"><h2>评分明细</h2><p>按任务一屏评价本组学生 · 点 5／4／3 分或输入次数自动换算 · 与学生端实时同步</p></div>
+      <div class="card">
+        <h3>⚡ 按任务批量评分 <span class="tag b">一个任务 · 一组同屏</span></h3>
+        <div class="row">
+          <label class="f">选择任务<select id="bs-task" onchange="renderBatchScore()"></select></label>
+          <label class="f">选择分组<select id="bs-group" onchange="renderBatchScore()"></select></label>
+          <span class="spacer"></span>
+          <span class="chip" id="bs-sum">—</span>
+        </div>
+        <div class="rule-note" style="margin-top:12px;">同一界面一次给本组全部学生输分：点 5／4／3 分，或在「实测次数」填数字按 <b>回车 / Tab 自动换算</b>；再点同一档位可取消。任务四、任务五按任务单以组记录，可用「整组统一」一次填好。</div>
+        <div id="bs-grid" style="margin-top:12px;"></div>
+        <div class="row" style="margin-top:12px;">
+          <span class="muted">整组统一记分：</span>
+          <button class="btn gray sm" data-act="bsGroup" data-v="5">全部 5 分</button>
+          <button class="btn gray sm" data-act="bsGroup" data-v="4">全部 4 分</button>
+          <button class="btn gray sm" data-act="bsGroup" data-v="3">全部 3 分</button>
+          <button class="btn gray sm" data-act="bsClear">🗑 清空本组本任务</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <label class="f">分组筛选<select id="sc-group" onchange="renderScores()"><option value="0">全部分组</option></select></label>
+          <button class="btn" onclick="exportCSV()">⬇️ 导出 Excel（CSV）</button>
+          <button class="btn ghost sm" onclick="renderScores()">🔄 刷新</button>
+          <span class="spacer"></span><span class="muted" id="sc-total">—</span>
+        </div>
+        <div class="rule-note" style="margin-top:12px;">逐项明细：在下方「次数」列填入实测次数后按「换算」，系统按该任务的档位自动记分。日常快速记分建议用上方「按任务批量评分」。</div>
+        <div class="tbl-wrap"><table id="sc-table"></table></div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn gray sm" onclick="clearRatings()">🗑 清空本课评分</button>
+          <span class="muted">清空只影响评分，名单、观察量表和视频保留。</span>
+        </div>
+      </div>
+      <div class="card"><h3>🏅 等级标准（合计 25 分）</h3><div id="sc-levels"></div></div>
+    </section>
+
+    <!-- ========== 教师端：示范视频库 ========== -->
+    <section class="sec" id="sec-video">
+      <div class="sec-head"><h2>标准示范视频库</h2><p>教师按五个任务上传标准示范 · 学生端与对比页自动读取</p></div>
+      <div class="card">
+        <h3>🎞️ 示范视频 <span class="tag" id="video-count">5 个任务</span></h3>
+        <p class="muted"><b>四种添加方式，手机 / Pad / 电脑都能用</b>：📷 现场拍照（调起设备相机）· 🎥 现场录像（调起设备相机 App）· 🖥️ 网页内录制（用本机摄像头直接在页面里录，需 https 正式网址或 127.0.0.1）· 📁 本地文件（相册 / 文件夹里的视频或照片）。<b>视频与照片都可作为对照素材</b>。建议单段 ≤ 100 MB、图片 ≤ 20 MB，格式 mp4 / webm / mov / jpg / png。登录后存云端，跨设备可看；未登录时仅本机可播放。</p>
+        <div class="tbl-wrap" style="margin-top:12px;"><table id="video-table"></table></div>
+      </div>
+      <div class="card"><h3>📥 学生视频上传情况</h3><div id="video-student-stat"></div></div>
+    </section>
+
+    <!-- ========== 教师端：视频对比分析 ========== -->
+    <section class="sec" id="sec-compare">
+      <div class="sec-head"><h2>视频对比分析</h2><p>标准示范 vs 学生练习 · 单独 / 同步播放 · AI 对照分析 · 观察量表 → 结论 / 优点 / 缺点 / 建议</p></div>
+      <div class="card">
+        <div class="row">
+          <label class="f">选择学生<select id="cp-student" onchange="renderCompare()"></select></label>
+          <label class="f">选择任务<select id="cp-task" onchange="onMainTask('cp')"></select></label>
+          <span class="spacer"></span>
+          <button class="btn" onclick="genReport()">✨ 生成分析报告</button>
+          <button class="btn ghost sm" onclick="printSection('compare')">🖨️ 打印报告</button>
+        </div>
+        <div class="rule-note" style="margin-top:12px;">说明：<b>直接点视频框就能添加素材</b>（拍照 / 录像 / 网页内录制 / 本地文件），两个框各自可选「所练任务」；若两边不是同一个练习，右侧会明确提示<b>无法对照、不生成结论</b>。任务一致时，AI 按标准示范要点 × 六项观察量表 × 任务得分，给出<b>分析结论、优点、缺点与改进建议</b>；<b>不自动识别视频中的人体动作</b>，每条都能回溯到量表选项或任务得分。</div>
+        <div class="vs-grid with-ai" style="margin-top:12px;">
+          <div class="vs-pane">
+            <h4><span>🎬 标准示范</span><span class="tag">教师上传</span></h4>
+            <div class="vs-task"><label>所练任务<select id="cp-demo-task" onchange="onSlotTask('cp','demo',this.value)"></select></label></div>
+            <div id="cp-demo-slot"></div>
+          </div>
+          <div class="vs-pane">
+            <h4><span>📹 学生练习</span><span class="tag y" id="cp-stu-name">—</span></h4>
+            <div class="vs-task"><label>所练任务<select id="cp-mine-task" onchange="onSlotTask('cp','mine',this.value)"></select></label></div>
+            <div id="cp-mine-slot"></div>
+          </div>
+          <div class="ai-panel" id="cp-ai"></div>
+        </div>
+        <div class="vs-ctrl">
+          <button class="btn sm" data-act="soloA">▶ 播放标准示范</button>
+          <button class="btn sm" data-act="soloB">▶ 播放学生练习</button>
+          <button class="btn ghost sm blue" data-act="vsPlay">▶ 同步播放</button>
+          <button class="btn ghost sm" data-act="vsPause">⏸ 同步暂停</button>
+          <button class="btn gray sm" data-act="vsReset">⏮ 同时回到起点</button>
+          <button class="btn gray sm" data-act="vsBack">− 0.2s</button>
+          <button class="btn gray sm" data-act="vsFwd">+ 0.2s</button>
+          <button class="btn gray sm" data-act="videoRefresh">🔄 刷新视频</button>
+          <span class="vs-time" id="cp-time">00.0s / 00.0s</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🔍 观察量表（六项）</h3>
+        <p class="muted">对照两段视频，逐项判断学生表现；未选择的项默认按「未观察」处理，不进入优点／缺点清单。选择后右侧 AI 对照分析会同步刷新。</p>
+        <div id="cp-observe"></div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn" onclick="saveObserve()">💾 保存观察量表</button>
+          <button class="btn ghost sm" onclick="genReport()">✨ 重新生成结论</button>
+        </div>
+      </div>
+      <div class="card" id="cp-report-card"><h3>📄 分析报告</h3><div id="cp-report"></div></div>
+    </section>
+
+    <!-- ========== 教师端：数据看板 ========== -->
+    <section class="sec" id="sec-board">
+      <div class="sec-head"><h2>数据看板</h2><p>哪个任务平均分低、哪个观察点最薄弱，就是下节课的重点</p></div>
+      <div class="card"><h3>📈 五个任务平均得分（满分 5 分）</h3><div id="bd-task"></div></div>
+      <div class="grid2">
+        <div class="card"><h3>🏅 等级分布</h3><div id="bd-level"></div></div>
+        <div class="card"><h3>🔻 薄弱观察点 TOP</h3><div id="bd-observe"></div></div>
+      </div>
+      <div class="card"><h3>💡 下节课教学重点（依据数据自动提示）</h3><div id="bd-advice"></div></div>
+    </section>
+
+    <!-- ========== 教师端：待指导队列 ========== -->
+    <section class="sec" id="sec-focus">
+      <div class="sec-head"><h2>待指导队列</h2><p>依据评分与观察量表自动生成 · 供课中分层指导</p></div>
+      <div class="card">
+        <h3>🎯 需重点指导学生 <span class="tag r" id="fc-count">0 人</span></h3>
+        <div class="notice b">规则：合计 &lt;19 分 ／ 有任务未评 ／ 任一观察点为「需加强」。评分或量表一变，队列自动重算。</div>
+        <div id="fc-list"></div>
+      </div>
+      <div class="card">
+        <h3>💬 教师反馈记录</h3>
+        <div class="row">
+          <label class="f">学生<select id="fb-student"></select></label>
+          <label class="f" style="flex:1;min-width:260px;">反馈内容<input type="text" id="fb-text" placeholder="如：起动偏慢，先判后动不到位，课后加练听口令变向"></label>
+          <button class="btn" onclick="addFeedback()">➕ 记录反馈</button>
+        </div>
+        <div id="fb-list" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ========== 教师端：作业布置 ========== -->
+    <section class="sec" id="sec-homework">
+      <div class="sec-head"><h2>作业布置</h2><p>课时设计原文作业 ＋ 按观察量表生成的个性化提示</p></div>
+      <div class="card">
+        <h3>📝 本课作业（12.docx 原文）</h3>
+        <div id="hw-base"></div>
+        <div class="row"><button class="btn ghost sm" onclick="printSection('homework')">🖨️ 打印作业单</button>
+          <button class="btn ghost sm" onclick="exportHomework()">⬇️ 导出作业单（.doc）</button></div>
+      </div>
+      <div class="card"><h3>🧩 全班共性补弱提示 <span class="tag b">按量表自动生成</span></h3><div id="hw-common"></div></div>
+      <div class="card"><h3>👤 每人个性化作业提示</h3><div id="hw-personal"></div></div>
+    </section>
+
+    <!-- ========== 教师端：思考问题 ========== -->
+    <section class="sec" id="sec-think" style="display:none"><div id="th-teacher"></div></section>
+
+    <!-- ========== 学生端：今日任务 ========== -->
+    <section class="sec" id="sec-s-today">
+      <div class="sec-head"><h2>今日任务 · 五个任务闯关</h2><p id="s-today-sub">—</p></div>
+      <div class="card no-print" id="s-quick"></div>
+      <div id="s-nopick"></div>
+      <div id="s-today-body" class="hide">
+        <div class="card no-print">
+          <div class="row"><b id="s-hello">—</b><span class="spacer"></span><span class="chip y" id="s-level">—</span></div>
+          <div class="progress"><div id="s-progress" style="width:0%"></div></div>
+          <div class="muted" id="s-progress-text">—</div>
+        </div>
+        <div id="s-tasks"></div>
+      </div>
+    </section>
+
+    <!-- ========== 学生端：思考问题 ========== -->
+    <section class="sec" id="sec-s-think" style="display:none"><div id="s-think"></div></section>
+
+    <!-- ========== 学生端：上传我的视频 ========== -->
+    <section class="sec" id="sec-s-upload">
+      <div class="sec-head"><h2>📹 上传我的练习视频 / 照片</h2><p>按任务上传 · 手机 / Pad / 电脑摄像头现场拍摄 · 网页内录制 · 本地文件 · 30 秒左右即可</p></div>
+      <div class="card"><div id="s-upload"></div></div>
+    </section>
+
+    <!-- ========== 学生端：视频对照自查 ========== -->
+    <section class="sec" id="sec-s-self">
+      <div class="sec-head"><h2>🔍 视频对照自查</h2><p>对照标准示范 · 单独 / 同步播放 · AI 对照分析给优点、缺点、建议</p></div>
+      <div class="card">
+        <div class="row">
+          <label class="f">选择任务<select id="ss-task" onchange="onMainTask('ss')"></select></label>
+          <span class="spacer"></span>
+          <button class="btn" onclick="saveSelfCheck()">💾 保存自查记录</button>
+        </div>
+        <div class="rule-note" style="margin-top:12px;"><b>点视频框即可添加素材</b>：📷 拍照、🎥 录像、🖥️ 网页内录制、📁 本地文件，手机 / Pad / 电脑均可；标准示范与我的练习各自可选「所练任务」。两边练习不同时，右侧会明确提示无法对照、不给优缺点；换成同一个练习后，AI 按标准要点与六项观察量表生成<b>结论、优点、缺点、改进建议</b>。不自动识别视频中的人体动作。</div>
+        <div class="vs-grid with-ai" style="margin-top:12px;">
+          <div class="vs-pane"><h4><span>🎬 标准示范</span></h4>
+            <div class="vs-task"><label>所练任务<select id="ss-demo-task" onchange="onSlotTask('ss','demo',this.value)"></select></label></div>
+            <div id="ss-demo-slot"></div></div>
+          <div class="vs-pane"><h4><span>📹 我的练习</span></h4>
+            <div class="vs-task"><label>所练任务<select id="ss-mine-task" onchange="onSlotTask('ss','mine',this.value)"></select></label></div>
+            <div id="ss-mine-slot"></div></div>
+          <div class="ai-panel" id="ss-ai"></div>
+        </div>
+        <div class="vs-ctrl">
+          <button class="btn sm" data-act="soloA">▶ 播放标准示范</button>
+          <button class="btn sm" data-act="soloB">▶ 播放我的练习</button>
+          <button class="btn ghost sm blue" data-act="vsPlay">▶ 同步播放</button>
+          <button class="btn ghost sm" data-act="vsPause">⏸ 同步暂停</button>
+          <button class="btn gray sm" data-act="vsReset">⏮ 回到起点</button>
+          <button class="btn gray sm" data-act="vsBack">− 0.2s</button>
+          <button class="btn gray sm" data-act="vsFwd">+ 0.2s</button>
+          <button class="btn gray sm" data-act="videoRefresh">🔄 刷新视频</button>
+          <span class="vs-time" id="ss-time">00.0s / 00.0s</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>✍️ 我的观察（六项量表）</h3>
+        <div id="ss-observe"></div>
+      </div>
+      <div class="card">
+        <h3>📝 一条优点 · 一条不足</h3>
+        <div class="grid2">
+          <label class="f">✅ 一条优点<textarea id="ss-good" rows="3" placeholder="例：我屈膝降重心做得比较好，能先迈步再出手。"></textarea></label>
+          <label class="f">🔧 一条不足<textarea id="ss-bad" rows="3" placeholder="例：出球方向偏，垫准呼啦圈进圈次数少。"></textarea></label>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn ghost sm" onclick="autoFillSelf()">✨ 依据量表填入参考表述</button>
+          <button class="btn" onclick="saveSelfCheck()">💾 保存并生成自查结论</button>
+        </div>
+        <div id="ss-result" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ========== 学生端：我的成绩与分析 ========== -->
+    <section class="sec" id="sec-s-report">
+      <div class="sec-head"><h2>📊 我的成绩与分析</h2><p>五项得分 · 结论 · 优点 · 缺点 · 需加强的练习方法</p></div>
+      <div id="s-report"></div>
+    </section>
+
+    <!-- ========== 学生端：我的作业 ========== -->
+    <section class="sec" id="sec-s-homework">
+      <div class="sec-head"><h2>📝 我的作业</h2><p>本课作业 ＋ 按我的薄弱点追加的练习提示</p></div>
+      <div id="s-homework"></div>
+    </section>
+  </main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast"></div>
+
+<!-- 云服务 SDK：来自 @tencent-ai/workbuddy-cloud-sdk@dev 的 IIFE 全局构建，本地托管以保证加载稳定 -->
+<script src="assets/workbuddy-cloud-sdk.js"></script>
+<script src="assets/qrcode.min.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/student.js"></script>
+<script src="assets/cloud.js"></script>
+</body>
+</html>
